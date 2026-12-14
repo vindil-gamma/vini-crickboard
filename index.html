@@ -16,7 +16,7 @@ const CLOUD_URL='https://ldawpfzjmnvdzeliikfk.supabase.co';
 const CLOUD_KEY='sb_publishable_jEScarRKi8jSoObowgTatQ_AFp9mEl0';
 const cloudClient=window.supabase?.createClient(CLOUD_URL,CLOUD_KEY);
 let cloudUser=null,cloudReady=false,cloudStatus='Sign in to sync privately',cloudSaveTimer=null,cloudRevision=0,cloudSavedRevision=0,cloudSaveInFlight=false;
-let cur=null,undoStack=[],redoStack=[],startingMatch=false,publicView=false;
+let cur=null,undoStack=[],redoStack=[],startingMatch=false,publicView=false,authMode='signin',authBusy=false;
 const $=id=>document.getElementById(id);
 function save(){
  if(cur){const ix=db.matches.findIndex(m=>m.id===cur.id);if(ix>=0)db.matches[ix]=cur;else db.matches.push(cur)}
@@ -101,19 +101,26 @@ async function loadPublicScorecard(token){
   app.innerHTML=`<div class=top><div class=brand>VINI CRICKBOARD</div><a class="btn gray" href="${location.pathname}">HOME</a></div><main class=page><section class=card><h1>Scorecard unavailable</h1><p class="notice error">${esc(error.message||'This link may have expired or been revoked.')}</p><p class=muted>The match may no longer be shared, or the Supabase sharing setup may not be enabled.</p></section></main>`;
  }
 }
-async function shareMatch(matchId){
- if(!cloudUser){alert('Sign in to create a public scorecard link. Your match data stays private until you choose to share it.');accountPage();return}
+async function setMatchPublic(matchId,isPublic){
+ if(!cloudUser){alert('Sign in to manage sharing. Matches are private by default.');authMode='signin';accountPage();return}
  const match=db.matches.find(item=>item.id===matchId);
  if(!match||match.status!=='ended'){alert('Only completed matches can be shared.');return}
- try{
-  const {data,error}=await cloudClient.from('scorecard_shares').upsert({user_id:cloudUser.id,match_id:match.id,match_data:publicMatchSnapshot(match),updated_at:new Date().toISOString()},{onConflict:'user_id,match_id'}).select('share_token').single();
-  if(error)throw error;
-  match.shareToken=data.share_token;save();
-  const link=`${location.origin}${location.pathname}#scorecard=${data.share_token}`;
-  try{await navigator.clipboard.writeText(link);alert('Public scorecard link copied. Anyone with the link can view this scorecard.')}
-  catch{prompt('Anyone with this link can view the scorecard. Copy the link:',link)}
-  home();
- }catch(error){console.error('Unable to share scorecard:',error);alert(`Could not create public link: ${error.message||'Apply the updated Supabase schema and try again.'}`)}
+ if(isPublic){
+  try{
+   const {data,error}=await cloudClient.from('scorecard_shares').upsert({user_id:cloudUser.id,match_id:match.id,match_data:publicMatchSnapshot(match),updated_at:new Date().toISOString()},{onConflict:'user_id,match_id'}).select('share_token').single();
+   if(error)throw error;
+   match.shareToken=data.share_token;save();if(cur?.id===match.id)ended();else home();
+  }catch(error){console.error('Unable to make scorecard public:',error);alert(`Could not make this match public: ${error.message||'Apply the updated Supabase schema and try again.'}`)}
+  return;
+ }
+ await revokeShare(matchId);
+}
+async function copyShareLink(matchId){
+ const match=db.matches.find(item=>item.id===matchId);
+ if(!match?.shareToken){alert('Make this match public first.');return}
+ const link=`${location.origin}${location.pathname}#scorecard=${match.shareToken}`;
+ try{await navigator.clipboard.writeText(link);alert('Public scorecard link copied. Anyone with the link can view this scorecard.')}
+ catch{prompt('Anyone with this link can view the scorecard. Copy the link:',link)}
 }
 async function revokeShare(matchId){
  if(!cloudUser)return;
@@ -132,40 +139,55 @@ function accountPage(){
  authPage();
 }
 function authPage(){
- app.innerHTML=`<div class=top><div class=brand>VINI CRICKBOARD</div><button class="btn gray" onclick=home()>HOME</button></div><div class=page><div class="card auth-panel"><h1>Sign in to sync</h1><p class=muted>Your account keeps its match data private and available across your devices.</p><div id=authNotice class=hidden></div><label for=authEmail>Email</label><input id=authEmail type=email autocomplete=email placeholder="you@example.com"><label for=authPassword>Password</label><input id=authPassword type=password autocomplete=current-password minlength=8 placeholder="At least 8 characters"><div class=actions style="margin-top:18px"><button class="btn" onclick=signIn()>SIGN IN</button><button class="btn green" onclick=signUp()>CREATE ACCOUNT</button><button class="btn gray" onclick=resetPassword()>RESET PASSWORD</button></div></div></div>`;
+ const creating=authMode==='signup';
+ app.innerHTML=`<div class=top><div class=brand>VINI CRICKBOARD</div><button class="btn gray" onclick=home()>HOME</button></div><main class=page><section class="card auth-panel"><p class=pill>PRIVATE MATCH SYNC</p><h1>${creating?'Create your account':'Welcome back'}</h1><p class=muted>${creating?'One account keeps your matches and teams available across devices.':'Sign in to continue to your private matches, teams, and series.'}</p><p id=authNotice class="notice hidden" role=status aria-live=polite></p><form onsubmit="event.preventDefault();submitAuth()"><label for=authEmail>Email address</label><input id=authEmail name=email type=email autocomplete=email required autofocus placeholder="you@example.com"><label for=authPassword>Password</label><div class=row><input class=grow id=authPassword name=password type=password autocomplete="${creating?'new-password':'current-password'}" minlength=8 required placeholder="${creating?'At least 8 characters':'Your password'}"><button class="btn gray" type=button onclick=togglePassword()>SHOW</button></div><div class=actions style="margin-top:18px"><button id=authSubmit class="btn ${creating?'green':''}" type=submit>${creating?'CREATE ACCOUNT':'SIGN IN'}</button>${!creating?'<button class="btn gray" type=button onclick=resetPassword()>FORGOT PASSWORD?</button>':''}</div></form><hr style="border:0;border-top:1px solid #ffffff20;margin:24px 0"><p class=muted>${creating?'Already have an account?':'New to VINI CRICKBOARD?'}</p><button class="btn gray" onclick="setAuthMode('${creating?'signin':'signup'}')">${creating?'SIGN IN INSTEAD':'CREATE AN ACCOUNT'}</button><p class=muted style="font-size:13px;margin-top:18px">Your unshared match data stays private to your account.</p></section></main>`;
+ $('authEmail')?.focus();
 }
+function setAuthMode(mode){authMode=mode;authPage()}
+function togglePassword(){const input=$('authPassword'),button=input?.nextElementSibling;if(!input||!button)return;input.type=input.type==='password'?'text':'password';button.textContent=input.type==='password'?'SHOW':'HIDE';input.focus()}
 function authNotice(message,type=''){
  const box=$('authNotice');if(!box)return;box.className=`notice ${type}`;box.textContent=message;
 }
 function authCredentials(){
  const email=$('authEmail')?.value.trim(),password=$('authPassword')?.value;
- if(!email||!password){authNotice('Enter your email and password.','error');return null}
- if(password.length<8){authNotice('Use a password with at least 8 characters.','error');return null}
+ if(!email){authNotice('Enter your email address.','error');$('authEmail')?.focus();return null}
+ if(!password){authNotice('Enter your password.','error');$('authPassword')?.focus();return null}
+ if(password.length<8){authNotice('Use a password with at least 8 characters.','error');$('authPassword')?.focus();return null}
  return{email,password};
 }
-async function signIn(){
- const credentials=authCredentials();if(!credentials)return;
- const {data,error}=await cloudClient.auth.signInWithPassword(credentials);
- if(error){authNotice(error.message,'error');return}
- cloudUser=data.user;try{await loadAccountData()}catch(e){cloudStatus='Sync setup required';refreshCloudDock();authNotice(`Could not load cloud data: ${e.message}. Apply supabase-schema.sql in the Supabase SQL Editor first.`,'error')}
+function setAuthBusy(busy){
+ authBusy=busy;const button=$('authSubmit');if(button){button.disabled=busy;button.textContent=busy?'PLEASE WAIT…':authMode==='signup'?'CREATE ACCOUNT':'SIGN IN'}
 }
-async function signUp(){
+async function submitAuth(){
+ if(authBusy)return;
  const credentials=authCredentials();if(!credentials)return;
- const {data,error}=await cloudClient.auth.signUp(credentials);
- if(error){authNotice(error.message,'error');return}
- if(data.session){cloudUser=data.user;try{await loadAccountData()}catch(e){cloudStatus='Sync setup required';refreshCloudDock();authNotice(`Could not load cloud data: ${e.message}. Apply supabase-schema.sql in the Supabase SQL Editor first.`,'error')}}
- else authNotice('Check your email to confirm your account, then come back here to sign in.','success');
+ setAuthBusy(true);
+ try{
+  if(authMode==='signup'){
+   const {data,error}=await cloudClient.auth.signUp(credentials);if(error)throw error;
+   if(data.session){cloudUser=data.user;await loadAccountData()}
+   else authNotice('Check your email for a confirmation link. After confirming, return here and sign in.','success');
+  }else{
+   const {data,error}=await cloudClient.auth.signInWithPassword(credentials);if(error)throw error;
+   cloudUser=data.user;await loadAccountData();
+  }
+ }catch(error){
+  console.error('Authentication failed:',error);
+  const message=error.message||'Please try again.';
+  if(cloudUser&&!cloudReady){cloudStatus='Sync setup required';refreshCloudDock();authNotice(`Could not load cloud data: ${message}. Check that the Supabase setup SQL has been run.`,'error');cloudUser=null}
+  else authNotice(message,'error');
+ }finally{setAuthBusy(false)}
 }
 async function resetPassword(){
  const email=$('authEmail')?.value.trim();if(!email){authNotice('Enter your email address first.','error');return}
- const {error}=await cloudClient.auth.resetPasswordForEmail(email,{redirectTo:location.href});
- authNotice(error?error.message:'If an account exists for that email, a password-reset link is on its way.',error?'error':'success');
+ try{const {error}=await cloudClient.auth.resetPasswordForEmail(email,{redirectTo:location.href});if(error)throw error;authNotice('If an account exists for that email, a password-reset link is on its way.','success')}
+ catch(error){authNotice(error.message||'Could not send the reset email. Try again.','error')}
 }
 async function signOut(){
  if(cloudSaveTimer)clearTimeout(cloudSaveTimer);
  await persistCloud();
  const {error}=await cloudClient.auth.signOut();if(error){alert(`Could not sign out: ${error.message}`);return}
- cloudUser=null;cloudReady=false;cloudStatus='Sign in to sync privately';cur=null;db=freshDb();localStorage.setItem(K,JSON.stringify(db));refreshCloudDock();home();
+ cloudUser=null;cloudReady=false;cloudStatus='Sign in to sync privately';authMode='signin';cur=null;db=freshDb();localStorage.setItem(K,JSON.stringify(db));refreshCloudDock();home();
 }
 function home(){
  const ongoing=db.matches.filter(m=>m.status!=='ended'),ended=db.matches.filter(m=>m.status==='ended').reverse();
@@ -180,7 +202,7 @@ function home(){
  <section class=card><h2>Recent results</h2><p class=muted>Your completed match archive.</p>${list(ended)}</section>
  </main>`;
 }
-function list(a){return a.length?`<div class=matchgrid>${a.map(m=>`<div class=match><b>${esc(m.teams[0].name)} vs ${esc(m.teams[1].name)}</b><p><span class=pill>${m.status.toUpperCase()}</span> ${esc(fmt(m.format))}</p><p>${esc(m.result||'In progress')}</p><div class=actions><button class="btn" onclick="openM('${m.id}')">${m.status==='ended'?'VIEW SCOREBOARD':'RESUME'}</button>${m.status==='ended'?`<button class="btn gold" onclick="editResult('${m.id}')">EDIT RESULT</button><button class="btn" onclick="shareMatch('${m.id}')">${m.shareToken?'COPY PUBLIC LINK':'SHARE SCORECARD'}</button>`:''}<button class="btn red" onclick="delM('${m.id}')">DELETE</button></div></div>`).join('')}</div>`:'<p class=muted>None.</p>'}
+function list(a){return a.length?`<div class=matchgrid>${a.map(m=>`<div class=match><b>${esc(m.teams[0].name)} vs ${esc(m.teams[1].name)}</b><p><span class=pill>${m.status.toUpperCase()}</span> ${esc(fmt(m.format))}</p><p>${esc(m.result||'In progress')}</p>${m.status==='ended'?`<p><span class=pill>${m.shareToken?'PUBLIC LINK ACTIVE':'PRIVATE'}</span></p>`:''}<div class=actions><button class="btn" onclick="openM('${m.id}')">${m.status==='ended'?'VIEW SCOREBOARD':'RESUME'}</button>${m.status==='ended'?`<button class="btn gold" onclick="editResult('${m.id}')">EDIT RESULT</button><button class="btn" onclick="setMatchPublic('${m.id}',${!m.shareToken})">${m.shareToken?'MAKE PRIVATE':'MAKE PUBLIC'}</button>${m.shareToken?`<button class="btn gray" onclick="copyShareLink('${m.id}')">COPY PUBLIC LINK</button>`:''}`:''}<button class="btn red" onclick="delM('${m.id}')">DELETE</button></div></div>`).join('')}</div>`:'<p class=muted>None.</p>'}
 function fmt(f){return f.type==='four'?'4-inning game':f.type==='50'?'50-over game':f.type==='20'?'20-over game':f.overs+' overs'}async function delM(id){if(!confirm('Delete this match?'))return;const match=db.matches.find(item=>item.id===id);if(match?.shareToken&&cloudUser){try{const {error}=await cloudClient.from('scorecard_shares').delete().eq('user_id',cloudUser.id).eq('match_id',id);if(error)throw error}catch(error){alert(`Could not revoke the shared scorecard before deleting this match: ${error.message}`);return}}db.matches=db.matches.filter(m=>m.id!==id);save();home()}function openM(id){cur=db.matches.find(m=>m.id===id);if(!cur)return;publicView=false;undoStack=Array.isArray(cur.history)?cur.history.slice():[];redoStack=Array.isArray(cur.redoHistory)?cur.redoHistory.slice():[];if(cur.status==='ended')return ended();cur.status='ongoing';save();const ci=cur.innings[cur.idx];if(cur.format.type==='four'&&cur.idx===1&&ci?.complete&&!cur.followOnDecisionMade){offerFollowOn();return}if(!ci||!ci.striker||!ci.non||!ci.bowler){pickOpeners();return}render()}
 let setup={};function start(){setup={teams:[team(),team()],format:{type:'20',overs:20},seriesId:'',players:11,toss:null,decision:null,board:'classic',info:''};setupStep(1)}function team(){return{name:'',crest:'',primary:'#075aa8',secondary:'#e9b500',players:[],reserves:[]}}
 function setupStep(n){setup.step=n;if(n===1)teamsSetup();if(n===2)colorsSetup();if(n===3)formatSetup();if(n===4)playersSetup();if(n===5)tossSetup();if(n===6)boardSetup()}
@@ -190,10 +212,37 @@ function formatSetup(){app.innerHTML=`<div class=top><div class=brand>VINI CRICK
 function playersSetup(){let n=setup.players;app.innerHTML=`<div class=top><div class=brand>VINI CRICKBOARD</div></div><div class=page><div class=card><h1>Players</h1><label>Players per team</label><input type=number min=1 max=20 value=${n} onchange="setup.players=Math.max(1,Math.min(20,+this.value||1));playersSetup()">${[0,1].map(i=>`<div class=card><h2>${esc(setup.teams[i].name)}</h2><div class=players>${Array.from({length:n},(_,j)=>`<input id=p${i}_${j} value="${esc(setup.teams[i].players[j]||'')}" placeholder="Player ${j+1}">`).join('')}</div><label>Reserves (optional, max 4)</label><div class=players>${[0,1,2,3].map(j=>`<input id=r${i}_${j} value="${esc(setup.teams[i].reserves?.[j]||'')}" placeholder="Reserve ${j+1}">`).join('')}</div></div>`).join('')}<div class=actions><button class="btn gray" onclick="setupStep(3)">Back</button><button class="btn green" onclick="readPlayers();setupStep(5)">Next →</button></div></div></div>`}function readPlayers(){for(let i=0;i<2;i++){setup.teams[i].players=Array.from({length:setup.players},(_,j)=>$('p'+i+'_'+j).value.trim()).filter(Boolean);setup.teams[i].reserves=[0,1,2,3].map(j=>$('r'+i+'_'+j).value.trim()).filter(Boolean)}}
 function tossSetup(){app.innerHTML=`<div class=top><div class=brand>VINI CRICKBOARD</div></div><div class=page><div class=card><h1>Toss</h1><div class=grid2>${[0,1].map(i=>`<button class="btn ${setup.toss===i?'green':''}" onclick="setup.toss=${i};tossSetup()">${esc(setup.teams[i].name)} won toss</button>`).join('')}</div>${setup.toss!==null?`<label>Decision</label><div class=grid2><button class="btn ${setup.decision==='bat'?'green':''}" onclick="setup.decision='bat';tossSetup()">BAT</button><button class="btn ${setup.decision==='bowl'?'green':''}" onclick="setup.decision='bowl';tossSetup()">BOWL</button></div>`:''}<div class=actions><button class="btn gray" onclick="setupStep(4)">Back</button><button class="btn green" onclick="setupStep(6)">Choose scoreboard →</button></div></div></div>`}
 function boardSetup(){app.innerHTML=`<div class=top><div class=brand>VINI CRICKBOARD</div></div><div class=page><div class=card><h1>Choose your scoreboard</h1><div class=grid2><div class=card onclick="setup.board='classic';boardSetup()" style="border:3px solid ${setup.board==='classic'?'#fff':'#555'}"><h2>Scoreboard 1 — Classic</h2><div style="height:100px;background:linear-gradient(90deg,${setup.teams[0].primary},#111,${setup.teams[1].primary});border-radius:50px"></div></div><div class=card onclick="setup.board='split';boardSetup()" style="border:3px solid ${setup.board==='split'?'#fff':'#555'}"><h2>Scoreboard 2 — Split</h2><div style="height:100px;background:linear-gradient(90deg,${setup.teams[0].secondary},#111,${setup.teams[1].secondary});border-radius:50px"></div></div></div><div class=actions><button class="btn gray" onclick="setupStep(5)">Back</button><button class="btn green" onclick=begin()>START MATCH</button></div></div></div>`}
-function begin(){if(startingMatch)return;if(setup.toss===null||!setup.decision||!setup.teams[0].name||!setup.teams[1].name){alert('Complete the setup first.');return}let bat=setup.decision==='bat'?setup.toss:1-setup.toss;const series=setup.seriesId?db.series.find(x=>x.id===setup.seriesId):null;if(series&&![series.teamA.toLowerCase()+'|'+series.teamB.toLowerCase(),series.teamB.toLowerCase()+'|'+series.teamA.toLowerCase()].includes(setup.teams[0].name.toLowerCase()+'|'+setup.teams[1].name.toLowerCase())){alert('The selected teams do not match this series.');return}const duplicates=db.matches.filter(m=>!m.seriesId&&[m.teams?.[0]?.name?.toLowerCase(),m.teams?.[1]?.name?.toLowerCase()].sort().join('|')===[setup.teams[0].name.toLowerCase(),setup.teams[1].name.toLowerCase()].sort().join('|')&&m.format?.type===setup.format.type&&m.format?.overs===setup.format.overs);const duplicate=duplicates.find(m=>m.status!=='ended');if(duplicate){if(confirm('An unfinished match between these teams with this format already exists. Resume it instead?')){openM(duplicate.id)}return}if(duplicates.length&&!confirm('A match between these teams with this format is already saved. Start another separate match anyway?'))returnstartingMatch=true;cur={id:uid(),seriesId:setup.seriesId||'',status:'ongoing',created:Date.now(),teams:JSON.parse(JSON.stringify(setup.teams)),format:setup.format,followOnThreshold:100,followOnApplied:false,followOnDecisionMade:false,toss:setup.toss,decision:setup.decision,board:setup.board,info:'',innings:[],idx:0,history:[],redoHistory:[]};cur.innings.push(newInn(bat,1));persistTeams();db.matches.push(cur);save();undoStack=[];redoStack=[];startingMatch=false;pickOpeners()}
+function matchTeamKey(match){
+ return(match.teams||[]).map(team=>(team.name||'').trim().toLocaleLowerCase()).sort().join('|');
+}
+function sameMatchFormat(match,format){
+ return match.format?.type===format.type&&(format.type!=='custom'||Number(match.format?.overs)===Number(format.overs));
+}
+function begin(){
+ if(startingMatch)return;
+ setup.teams.forEach(team=>team.name=team.name.trim());
+ if(setup.toss===null||!setup.decision||!setup.teams[0].name||!setup.teams[1].name){alert('Enter both team names and complete the toss setup first.');return}
+ const teamKey=setup.teams.map(team=>team.name.trim().toLocaleLowerCase()).sort().join('|');
+ if(setup.teams[0].name.trim().toLocaleLowerCase()===setup.teams[1].name.trim().toLocaleLowerCase()){alert('Choose two different teams.');return}
+ const bat=setup.decision==='bat'?setup.toss:1-setup.toss;
+ const series=setup.seriesId?db.series.find(x=>x.id===setup.seriesId):null;
+ if(series&&![series.teamA.trim().toLowerCase()+'|'+series.teamB.trim().toLowerCase(),series.teamB.trim().toLowerCase()+'|'+series.teamA.trim().toLowerCase()].includes(teamKey)){alert('The selected teams do not match this series.');return}
+ const duplicates=db.matches.filter(match=>matchTeamKey(match)===teamKey&&sameMatchFormat(match,setup.format));
+ const unfinished=duplicates.find(match=>match.status!=='ended');
+ if(unfinished){
+  if(confirm(`An unfinished ${fmt(unfinished.format)} between these teams already exists${unfinished.seriesId?' in a series':''}. Resume that match instead?`))openM(unfinished.id);
+  return;
+ }
+ if(duplicates.length&&!confirm('A completed match between these teams with this format is already saved. Start a separate rematch anyway?'))return;
+ startingMatch=true;
+ try{
+  cur={id:uid(),seriesId:setup.seriesId||'',status:'ongoing',created:Date.now(),teams:JSON.parse(JSON.stringify(setup.teams)),format:setup.format,followOnThreshold:100,followOnApplied:false,followOnDecisionMade:false,toss:setup.toss,decision:setup.decision,board:setup.board,info:'',innings:[],idx:0,history:[],redoHistory:[]};
+  cur.innings.push(newInn(bat,1));persistTeams();db.matches.push(cur);save();undoStack=[];redoStack=[];pickOpeners();
+ }finally{startingMatch=false}
+}
 function persistTeams(){cur.teams.forEach(t=>{let old=db.teams.find(x=>x.name.toLowerCase()===t.name.toLowerCase());if(old)Object.assign(old,t);else{t.id=uid();db.teams.push(t)}});save()}function newInn(b,n){return{num:n,batting:b,runs:0,wickets:0,balls:0,currentOver:[],overLegalBalls:0,striker:null,non:null,bowler:null,bat:{},bowl:{},complete:false}}function stats(i){[i.striker,i.non].forEach(p=>{if(p&&!i.bat[p])i.bat[p]={runs:0,balls:0,fours:0,sixes:0,out:''}});if(i.bowler&&!i.bowl[i.bowler])i.bowl[i.bowler]={balls:0,runs:0,wickets:0,dots:0}}
-function modal(title,fields,ok,allowCancel=true){let x=document.createElement('div');x.className='modal';x.id='modal';x.innerHTML=`<div class=modalbox><h2>${title}</h2>${fields.map(f=>`<label>${f.l}</label>${f.h}`).join('')}<div class=actions style="margin-top:15px"><button class="btn green" id=ok>Continue</button>${allowCancel?'<button class="btn gray" onclick=closeModal()>Cancel</button>':''}</div></div>`;document.body.appendChild(x);$('ok').onclick=ok}function closeModal(){$('modal')?.remove()}function sel(id,a){return `<select id=${id}><option value="">Select...</option>${a.map(p=>`<option>${esc(p)}</option>`).join('')}</select>`}
-function pickOpeners(){let i=cur.innings[cur.idx],b=cur.teams[i.batting],bo=cur.teams[1-i.batting];if(!i)return;if(!Array.isArray(b.players)||b.players.length<2||!bo.players?.length){alert('The teams need at least two batting players and one bowling player.');return home()}modal(`Innings ${cur.idx+1}: Opening batsmen & bowler`,[{l:'Opening batsman 1',h:sel('a',b.players)},{l:'Opening batsman 2',h:sel('b',b.players)},{l:'Opening bowler',h:sel('c',bo.players)}],()=>{let a=$('a').value,b=$('b').value,c=$('c').value;if(!a||!b||!c||a===b){alert('Choose two different opening batsmen and a bowler.');return}i.striker=a;i.non=b;i.bowler=c;stats(i);save();closeModal();render()},false)}
+function modal(title,fields,ok,allowCancel=true){closeModal();let x=document.createElement('div');x.className='modal';x.id='modal';x.innerHTML=`<div class=modalbox><h2>${title}</h2>${fields.map(f=>`<label>${f.l}</label>${f.h}`).join('')}<div class=actions style="margin-top:15px"><button class="btn green" id=ok>Continue</button>${allowCancel?'<button class="btn gray" onclick=closeModal()>Cancel</button>':''}</div></div>`;document.body.appendChild(x);$('ok').onclick=ok}function closeModal(){$('modal')?.remove()}function sel(id,a){return `<select id=${id}><option value="">Select...</option>${a.map(p=>`<option>${esc(p)}</option>`).join('')}</select>`}
+function pickOpeners(){let i=cur.innings[cur.idx],b=cur.teams[i.batting],bo=cur.teams[1-i.batting];if(!i)return;if(!Array.isArray(b.players)||b.players.length<2||!bo.players?.length){alert('The teams need at least two batting players and one bowling player.');return home()}const fields=i.num>1?[{l:'Innings update',h:`<p class=notice>Innings ${i.num-1} is over — ${esc(cur.teams[cur.innings[i.num-2].batting].name)} scored ${cur.innings[i.num-2].runs}/${cur.innings[i.num-2].wickets}. Choose the new opening batters and bowler for innings ${i.num}.</p>`}]:[];fields.push({l:'Opening batsman 1',h:sel('a',b.players)},{l:'Opening batsman 2',h:sel('b',b.players)},{l:'Opening bowler',h:sel('c',bo.players)});modal(`Innings ${i.num}: Opening line-up`,fields,()=>{let a=$('a').value,b=$('b').value,c=$('c').value;if(!a||!b||!c||a===b){alert('Choose two different opening batsmen and a bowler.');return}i.striker=a;i.non=b;i.bowler=c;stats(i);save();closeModal();render()},false)}
 function cleanState(obj){let x=JSON.parse(JSON.stringify(obj));delete x.history;delete x.redoHistory;return x}function persistHistory(){cur.history=undoStack.slice(-40);cur.redoHistory=redoStack.slice(-40)}function snapshot(){undoStack.push(JSON.stringify(cleanState(cur)));if(undoStack.length>40)undoStack.shift();redoStack=[];persistHistory();save()}function undo(){if(!undoStack.length){alert('Nothing to undo.');return}redoStack.push(JSON.stringify(cleanState(cur)));cur=JSON.parse(undoStack.pop());persistHistory();save();render()}function redo(){if(!redoStack.length){alert('Nothing to redo.');return}undoStack.push(JSON.stringify(cleanState(cur)));cur=JSON.parse(redoStack.pop());persistHistory();save();render()}
 function add(r,label,legal,batRuns=0,extra=0,deliveryRotate=false){snapshot();let i=cur.innings[cur.idx],s=i.bat[i.striker]||(i.bat[i.striker]={runs:0,balls:0,fours:0,sixes:0,out:''}),w=i.bowl[i.bowler]||(i.bowl[i.bowler]={balls:0,runs:0,wickets:0,dots:0});i.runs+=r;i.currentOver.push(label);if(legal){i.balls++;i.overLegalBalls=(i.overLegalBalls||0)+1;s.balls++;w.balls++}if(batRuns){s.runs+=batRuns;if(batRuns===4)s.fours++;if(batRuns===6)s.sixes++}w.runs+=r-extra;if(r===0&&legal)w.dots++;if(deliveryRotate)rot();if(legal&&i.overLegalBalls===6){checkEnd();if(!i.complete){rot();i.currentOver=[];i.overLegalBalls=0;save();render();nextBowler();}else{if(cur.status==='ended')return;save();render()}return}checkEnd();if(cur.status==='ended')return;save();render()}function score(n){add(n,''+n,true,n,0,[1,3,5].includes(n))}function rot(){let i=cur.innings[cur.idx];[i.striker,i.non]=[i.non,i.striker]}function wide(n){n=Math.max(1,Math.floor(+n||1));add(n,'Wd'+n,false,0,0,n%2===0)}function by(n,lb){n=Math.max(1,Math.floor(+n||1));add(n,(lb?'Lb':'B')+n,true,0,n,n%2===1)}function nb(){let x=prompt('Runs off the bat on the no-ball:','0');if(x===null)return;x=Math.max(0,Math.floor(+x||0));add(x+1,'Nb+'+x,false,x,0,x%2===1)}
 function wicket(k){
@@ -229,9 +278,9 @@ function processWicket(k,dismissed,who,runs,batRuns){
  // Runouts and Mankads are not credited as bowler wickets.
  if(!['Runout','Mankad','Obstruct the field','Time out'].includes(k))w.wickets++;
  w.balls++;w.runs+=runs;
- const overEnded=i.overLegalBalls===6;
+ const overEnded=i.overLegalBalls===6,previousModal=$('modal');
  checkEnd();
- if(i.complete){closeModal();save();render();return}
+ if(i.complete){previousModal?.remove();if(cur.status!=='ended')save();return}
  if(overEnded){
    // First establish the surviving batter's end for the new over, then replace
    // the dismissed batter at the vacant end. This avoids giving the new batter
@@ -260,7 +309,7 @@ function nextBat(position='striker',after){
    closeModal();save();render();if(after)after();
  })
 }
-function nextBowler(){let i=cur.innings[cur.idx],a=cur.teams[1-i.batting].players;modal('Who Balls the Next?', [{l:'Choose bowler',h:sel('nextBowler',a)}],()=>{let p=$('nextBowler').value;if(!p){alert('Please choose the next bowler.');return}i.bowler=p;stats(i);closeModal();save();render()})}
+function nextBowler(){let i=cur.innings[cur.idx],a=cur.teams[1-i.batting].players.filter(player=>player!==i.bowler);if(!a.length){alert('There is no eligible next bowler. The previous over’s bowler cannot bowl consecutive overs; add another player to the bowling team.');return}modal('Choose the next bowler',[{l:'The previous over’s bowler is not eligible',h:sel('nextBowler',a)}],()=>{let p=$('nextBowler').value;if(!p){alert('Please choose an eligible bowler.');return}i.bowler=p;stats(i);closeModal();save();render()})}
 function checkEnd(){let i=cur.innings[cur.idx],limit=cur.format.type==='four'?Infinity:cur.format.overs;if(i.wickets>=cur.teams[i.batting].players.length-1||i.balls>=limit*6)i.complete=true;if(cur.format.type!=='four'&&cur.idx===1&&i.runs>cur.innings[0].runs){i.complete=true;finish(`${cur.teams[i.batting].name} won by ${cur.teams[i.batting].players.length-1-i.wickets} wickets`)}else if(i.complete)advance()}
 function startFourInnings(batting){cur.idx=cur.innings.length;cur.innings.push(newInn(batting,cur.idx+1));save();pickOpeners()}
 function offerFollowOn(){
@@ -270,7 +319,7 @@ function offerFollowOn(){
  save();
  if(lead>100){
   modal('FOLLOW-ON OPTION',[
-   {l:'First-innings lead',h:`<p><b>${esc(cur.teams[first.batting].name)}</b> lead by <b>${lead} runs</b>.</p><p>${esc(cur.teams[second.batting].name)}, who batted second, can be asked to bat again immediately.</p><label>Do you want to enforce the follow-on?</label><select id="followOnChoice"><option value="yes">YES — Enforce follow-on</option><option value="no">NO — Continue with normal innings order</option></select>`}
+   {l:'Innings update',h:`<p class=notice>Innings 2 is over — ${esc(cur.teams[second.batting].name)} scored ${second.runs}/${second.wickets}.</p><p><b>${esc(cur.teams[first.batting].name)}</b> lead by <b>${lead} runs</b>.</p><p>${esc(cur.teams[second.batting].name)}, who batted second, can be asked to bat again immediately.</p><label>Do you want to enforce the follow-on?</label><select id="followOnChoice"><option value="yes">YES — Enforce follow-on</option><option value="no">NO — Continue with normal innings order</option></select>`}
   ],()=>{
    const yes=$('followOnChoice').value==='yes';
    cur.followOnThreshold=100;
@@ -299,7 +348,7 @@ function advance(){
  if(totals[0]===totals[1])finish('Match tied');
  else finish(`${cur.teams[totals[0]>totals[1]?0:1].name} won by ${Math.abs(totals[0]-totals[1])} runs`);
 }
-function endMatchManually(){if(!cur||cur.status==='ended')return;const r=prompt('Enter the match result (for example: Team A won by 20 runs, Match tied, Match abandoned):',cur.result||'Match ended');if(r===null)return;if(!r.trim()){alert('Please enter a result.');return}cur.status='ended';cur.result=r.trim();cur.endedAt=Date.now();cur.history=[];cur.redoHistory=[];save();alert('Match saved as ended: '+cur.result);home()}function finish(r){cur.status='ended';cur.result=r;cur.endedAt=Date.now();cur.history=[];cur.redoHistory=[];save();alert('MATCH ENDED\n'+r);home()}
+function endMatchManually(){if(!cur||cur.status==='ended')return;const r=prompt('Enter the match result (for example: Team A won by 20 runs, Match tied, Match abandoned):',cur.result||'Match ended');if(r===null)return;if(!r.trim()){alert('Please enter a result.');return}cur.status='ended';cur.result=r.trim();cur.endedAt=Date.now();cur.history=[];cur.redoHistory=[];save();alert(`Innings ${cur.idx+1} is over.\nMatch saved as ended: ${cur.result}`);home()}function finish(r){cur.status='ended';cur.result=r;cur.endedAt=Date.now();cur.history=[];cur.redoHistory=[];save();alert(`Innings ${cur.idx+1} is over.\nMATCH ENDED\n${r}`);home()}
 function declareInnings(){if(confirm('Declare this innings?')){cur.innings[cur.idx].complete=true;advance()}}
 function pause(){persistHistory();cur.status='paused';save();home()}
 function info(){modal('Choose scoreboard lower information',[{l:'Display',h:`<select id=x><option value="">Nothing</option><option>C.R.R.</option><option>R.R.R.</option><option>Target</option><option>1st inning Score</option><option>Runs Required of balls</option><option>Balls bowled in the over</option></select>`}],()=>{cur.info=$('x').value;closeModal();save();render()})}
@@ -308,7 +357,7 @@ function commonStyle(a,b){return `style="--a:${a.primary};--as:${a.secondary};--
 function control(){return `<div class=nums>${[0,1,2,3,4,5,6].map(n=>`<button class="scorebtn ${n===4||n===6?'four':n===5?'five':''}" onclick=score(${n})>${n}</button>`).join('')}</div><div class=sect><div class=secttitle>EXTRAS (not a button)</div><div class=sub><div>Byes ${[1,2,3,4].map(n=>`<button onclick=by(${n},false)>${n}</button>`).join('')}</div><div>Leg Byes ${[1,2,3,4].map(n=>`<button onclick=by(${n},true)>${n}</button>`).join('')}</div><div>Wides ${[1,2,3,4,5].map(n=>`<button onclick=wide(${n})>${n}</button>`).join('')}</div><div><button class=scorebtn onclick=nb()>No Ball +</button></div><div><button class="scorebtn five" onclick="add(5,'P5',false,0,5)">Penalty<br>(5 Runs)</button></div></div></div><div class=sect><div class="secttitle red">Wicket (not a button)</div><div class=wk><button onclick="wicket('Bowled')">Bowled</button><button onclick="wicket('Caught and Bowled')">Caught and Bowled</button><button onclick="wicket('Caught')">Caught</button><button onclick="wicket('Stump')">Stump</button><button onclick="wicket('Runout')">Runout</button><button onclick="wicket('Mankad')">MANKAD</button><button onclick="wicket('Obstruct the field')">Obstruct the field</button><button onclick="wicket('Time out')">Time out</button></div></div>`}
 function card(i){let t=cur.teams[i.batting],bt=cur.teams[1-i.batting],rr=i.balls?6*i.runs/i.balls:0,extras=Math.max(0,i.runs-Object.values(i.bat||{}).reduce((n,x)=>n+(x.runs||0),0));return `<div><div class=sc style="--main:${t.primary};--sec:${t.secondary}"><h3>BATTING SCORECARD — ${esc(t.name)}</h3><div class=summary><div class=sumgrid><div><b>${i.runs}/${i.wickets}</b>TOTAL</div><div><b>${ov(i.balls)}</b>OVERS</div><div><b>${rr.toFixed(2)}</b>RUN RATE</div><div><b>${extras}</b>EXTRAS*</div></div></div><div style="overflow-x:auto"><table><tr><th>BATTER</th><th>HOW OUT</th><th>R</th><th>B</th><th>4s</th><th>6s</th><th>SR</th></tr>${Object.entries(i.bat||{}).map(([n,x])=>`<tr><td><b>${esc(n)}</b></td><td>${(x.out||x.dismissed)?esc(x.out||'Out'):'<b>NOT OUT</b>'}</td><td><b>${x.runs||0}</b></td><td>${x.balls||0}</td><td>${x.fours||0}</td><td>${x.sixes||0}</td><td>${x.balls?(100*x.runs/x.balls).toFixed(2):'—'}</td></tr>`).join('')}</table></div><p class=muted style="font-size:11px">*Extras are estimated as innings total minus recorded batter runs.</p></div><div class=sc style="--main:${bt.primary};--sec:${bt.secondary};margin-top:10px"><h3>BOWLING SCORECARD — ${esc(bt.name)}</h3><div style="overflow-x:auto"><table><tr><th>BOWLER</th><th>O</th><th>R</th><th>W</th><th>DOTS</th><th>ECON</th><th>FIGURES</th></tr>${Object.entries(i.bowl||{}).map(([n,x])=>`<tr><td><b>${esc(n)}</b></td><td>${ov(x.balls)}</td><td>${x.runs}</td><td><b>${x.wickets}</b></td><td>${x.dots||0}</td><td>${x.balls?(6*x.runs/x.balls).toFixed(2):'0.00'}</td><td><b>${x.wickets}-${x.runs}</b> (${ov(x.balls)})</td></tr>`).join('')}</table></div><div class=summary><div class=sumgrid><div><b>${Object.values(i.bowl||{}).reduce((n,x)=>n+(x.wickets||0),0)}</b>BOWLER WICKETS</div><div><b>${Object.values(i.bowl||{}).reduce((n,x)=>n+(x.dots||0),0)}</b>DOT BALLS</div><div><b>${Object.values(i.bowl||{}).reduce((n,x)=>n+(x.balls||0),0)}</b>LEGAL BALLS</div></div></div></div></div>`}
 function ended(){
- const controls=publicView?'<span class=pill>PUBLIC · READ ONLY</span>':`<button class="btn gold" onclick="editResult('${cur.id}')">EDIT MATCH RESULT</button><button class="btn" onclick="shareMatch('${cur.id}')">${cur.shareToken?'UPDATE / COPY PUBLIC LINK':'SHARE SCORECARD'}</button>${cur.shareToken?`<button class="btn red" onclick="revokeShare('${cur.id}')">REVOKE PUBLIC LINK</button>`:''}`;
+ const controls=publicView?'<span class=pill>PUBLIC · READ ONLY</span>':`<button class="btn gold" onclick="editResult('${cur.id}')">EDIT MATCH RESULT</button><span class=pill>${cur.shareToken?'PUBLIC — ANYONE WITH LINK':'PRIVATE — ONLY YOU'}</span><button class="btn ${cur.shareToken?'red':'green'}" onclick="setMatchPublic('${cur.id}',${!cur.shareToken})">${cur.shareToken?'MAKE PRIVATE':'MAKE PUBLIC'}</button>${cur.shareToken?`<button class="btn gray" onclick="copyShareLink('${cur.id}')">COPY PUBLIC LINK</button>`:''}`;
  app.innerHTML=`<div class=top><div class=brand>VINI CRICKBOARD</div><a class="btn gray" href="${location.pathname}">HOME</a></div><main class=page><div class=card>${publicView?'<p class=pill>PUBLIC SCORECARD · READ ONLY</p>':''}<h1>${esc(cur.teams[0].name)} vs ${esc(cur.teams[1].name)}</h1><h2>${esc(cur.result)}</h2><div class=actions>${controls}</div>${cur.innings.map(card).join('')}</div></main>`;
 }
 function aggregateTeamStats(tname){let out={matches:0,wins:0,losses:0,ties:0,players:{}};db.matches.filter(m=>m.status==='ended').forEach(m=>{let ti=m.teams.findIndex(t=>t.name===tname);if(ti<0)return;out.matches++;let r=m.result||'';if(r.startsWith(tname+' won'))out.wins++;else if(r.toLowerCase().includes('tied'))out.ties++;else out.losses++;m.innings.forEach(i=>{let src=i.batting===ti?i.bat:i.bowl;Object.entries(src).forEach(([p,x])=>{let q=out.players[p]||(out.players[p]={runs:0,balls:0,fours:0,sixes:0,wickets:0,bowlingRuns:0,ballsBowled:0});if(i.batting===ti){q.runs+=x.runs;q.balls+=x.balls;q.fours+=x.fours;q.sixes+=x.sixes;if(x.out||x.dismissed)q.outs=(q.outs||0)+1}else{q.wickets+=x.wickets;q.bowlingRuns+=x.runs;q.ballsBowled+=x.balls}})});});return out}
