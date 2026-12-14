@@ -1,9 +1,135 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VINI CRICKBOARD</title><style>
 *{box-sizing:border-box}body{margin:0;background:#050505;color:#fff;font-family:Arial,Helvetica,sans-serif}button,input,select{font:inherit}button{cursor:pointer}.top{height:64px;background:linear-gradient(90deg,#07152a,#145a9b,#07152a);display:flex;align-items:center;justify-content:space-between;padding:0 22px}.brand{font-size:29px;font-weight:900;letter-spacing:2px}.page{max-width:1500px;margin:auto;padding:20px}.card{background:#111;border:1px solid #444;border-radius:13px;padding:18px;margin-bottom:16px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.actions{display:flex;gap:8px;flex-wrap:wrap}.btn{padding:10px 15px;border-radius:8px;border:0;background:#1769aa;color:white;font-weight:800}.green{background:#087c28}.red{background:#b90000}.gold{background:#c99200}.gray{background:#333}.muted{opacity:.7}input,select{width:100%;padding:10px;background:#191919;color:#fff;border:1px solid #555;border-radius:7px}label{display:block;margin:10px 0 5px;font-weight:bold}.matchgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}.match{border:1px solid #444;border-radius:10px;padding:14px;background:#171717}.pill{display:inline-block;padding:5px 9px;border:1px solid #555;border-radius:20px;margin:2px}.players{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:7px}.row{display:flex;gap:10px;align-items:center}.grow{flex:1}.crest{width:76px;height:76px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:3px solid #111;background:#eee;color:#111;font-weight:900;font-size:24px;overflow:hidden}.crest img{width:100%;height:100%;object-fit:cover}
 /* exact family of scoreboard layouts */.score{overflow:hidden;background:#000;border-radius:70px 70px 70px 70px;--a:#075aa8;--as:#167bc6;--b:#d90000;--bs:#ff2424}.classic{display:grid;grid-template-columns:150px 205px minmax(260px,1fr) 200px minmax(420px,1.15fr) 150px;min-height:178px}.c{display:flex;align-items:center;justify-content:center}.leftcrest{background:var(--a);border-radius:70px 0 0 70px}.rightcrest{background:var(--b);border-radius:0 70px 70px 0}.totalbox{background:#111;flex-direction:column}.total{font-size:66px;font-weight:900}.ov{border:3px solid #eee;padding:6px 14px;margin-top:18px;font-weight:800}.bats{background:linear-gradient(90deg,var(--a),var(--as));padding:15px 20px;display:flex;flex-direction:column;gap:10px}.batfigs{background:#050505;padding:15px 8px;display:flex;flex-direction:column;gap:10px;justify-content:center}.bat{height:60px;border:2px solid white;display:flex;align-items:center}.batname{font-weight:800;padding-left:12px;font-size:18px}.batfig{height:100%;display:flex;align-items:center;justify-content:center;background:#000;color:#fff;font-size:30px;font-weight:900;border:2px solid #fff}.batfig small{font-size:15px}.bowl{background:linear-gradient(90deg,var(--b),var(--bs));padding:15px 14px;display:flex;flex-direction:column;justify-content:center;gap:9px}.bowline{height:55px;border:2px solid #fff;display:grid;grid-template-columns:1fr 120px}.bowname,.bowfig{display:flex;align-items:center}.bowname{padding-left:10px;font-weight:800}.bowfig{justify-content:center;font-weight:900}.info{height:46px;border:2px solid white;background:#001b61aa;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800}.balls{text-align:center;font-size:13px;font-weight:800}.split{display:grid;grid-template-columns:1fr 290px 1fr}.split .side{padding:10px;background:linear-gradient(var(--as),var(--a));display:flex;align-items:center;gap:10px}.split .side.r{background:linear-gradient(var(--b),var(--bs));flex-direction:row-reverse}.mini{border:2px solid white;padding:10px;flex:1;text-align:center}.mini strong{display:block;font-size:25px}.mid{background:#080808;text-align:center}.big{font-size:72px;font-weight:900;margin-top:12px}.badge{display:inline-block;background:var(--bs);color:#111;padding:7px 25px;border-radius:0 0 30px 30px;font-weight:900}.under{margin-top:6px}.controls{background:#f4f4f4;color:#111;padding:15px;border-radius:10px;margin-top:10px}.nums{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}.scorebtn{height:56px;border:2px solid #23416e;border-radius:9px;background:#e6ebf3;font-weight:900;font-size:25px}.four,.six{background:#00c900;color:#fff}.five{background:#ffc000}.sect{margin-top:10px}.secttitle{padding:9px;text-align:center;background:#ffbd00;border-radius:8px;font-weight:900;font-size:21px}.secttitle.red{background:#c90000;color:#fff}.sub{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-top:7px}.sub button,.wk button{padding:13px;border-radius:8px;background:#ffbd00;border:2px solid #24406d;font-weight:800}.wk{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;margin-top:7px}.wk button{background:#c90000;color:#fff}.scorecards{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}.sc{padding:10px;border:7px solid var(--sec);background:var(--main);border-radius:12px}.sc table{width:100%;min-width:620px;border-collapse:collapse;background:#fff;color:#111}.sc th{background:#07152a;color:#fff;padding:9px 7px;font-size:12px;letter-spacing:.4px}.sc td{padding:9px 7px;border-bottom:1px solid #d4d8df;font-size:13px}.sc tr:nth-child(even) td{background:#eef2f7}.sc h3{margin:4px 0 12px;font-size:18px;letter-spacing:.5px}.sc .summary{border-radius:8px;margin:10px 0 12px}.sc .sumgrid div{border-radius:6px;background:#ffffff12}.summary{background:#000a;color:#fff;padding:10px;margin-top:10px}.sumgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.sumgrid div{border:1px solid #fff5;padding:8px;text-align:center}.sumgrid b{display:block;font-size:22px}.modal{position:fixed;inset:0;background:#000c;display:flex;align-items:center;justify-content:center;padding:20px;z-index:10}.modalbox{width:min(600px,100%);max-height:90vh;overflow:auto;background:#171717;border:1px solid #555;border-radius:13px;padding:20px}.hidden{display:none}@media(max-width:1150px){.classic{grid-template-columns:90px 140px minmax(180px,1fr) 150px minmax(260px,1fr) 90px}.total{font-size:45px}}@media(max-width:850px){.grid2,.grid3,.scorecards{grid-template-columns:1fr}.classic{grid-template-columns:1fr 1fr}.leftcrest,.rightcrest{border-radius:12px}.bats,.bowl{min-height:150px}.split{grid-template-columns:1fr}.mid{order:-1}.nums{grid-template-columns:repeat(4,1fr)}.sub{grid-template-columns:repeat(2,1fr)}.wk{grid-template-columns:repeat(2,1fr)}}
-</style></head><body><div id="app"></div><script>
-const K='VINI_CRICKBOARD_DATA';let db=JSON.parse(localStorage.getItem(K)||'{"matches":[],"teams":[],"stats":{}}');db.matches=Array.isArray(db.matches)?db.matches:[];db.teams=Array.isArray(db.teams)?db.teams:[];db.stats=db.stats&&typeof db.stats==='object'?db.stats:{};db.series=Array.isArray(db.series)?db.series:[];let cur=null,undoStack=[],redoStack=[],startingMatch=false;const $=id=>document.getElementById(id),save=()=>{if(cur){const ix=db.matches.findIndex(m=>m.id===cur.id);if(ix>=0)db.matches[ix]=cur;else db.matches.push(cur)}try{localStorage.setItem(K,JSON.stringify(db))}catch(e){try{db.matches.forEach(m=>{if(m.status==='ended'){m.history=[];m.redoHistory=[]}});localStorage.setItem(K,JSON.stringify(db));alert('Storage was nearly full. Old undo history from ended matches was cleared to make room. Export or clear old matches if this continues.')}catch(e2){alert('Browser storage is full. The latest change may not be saved. Delete old matches or use this site in a browser with more available storage.')}}},uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6),esc=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x])),initial=t=>(t.name||'?').split(/\s+/).map(x=>x[0]).join('').slice(0,3).toUpperCase(),crest=t=>t.crest?`<img src="${esc(t.crest)}">`:initial(t);
-function home(){let o=db.matches.filter(m=>m.status!='ended'),e=db.matches.filter(m=>m.status==='ended');app.innerHTML=`<div class=top><div class=brand>VINI CRICKBOARD</div><div>Cricket scoring</div></div><div class=page><div class=card><div class=actions><button class="btn green" onclick=start()>＋ START NEW MATCH</button><button class="btn gray" onclick=teamsPage()>TEAMS / PLAYER STATS</button><button class="btn gold" onclick=overallRankPage()>OVERALL PLAYER RANKINGS</button><button class="btn gray" onclick=seriesPage()>SERIES</button><button class="btn" onclick=createSeriesPage()>＋ CREATE SERIES</button></div></div><div class=card><h2>Series</h2>${seriesList()}</div><div class=card><h2>Started / Ongoing Matches</h2>${list(o)}</div><div class=card><h2>Ended Matches — Results</h2>${list(e.reverse())}</div></div>`}
+</style><style>
+:root{color-scheme:dark;--bg:#07111f;--surface:#0d1b2b;--surface-2:#13243a;--line:#243a55;--text:#f4f8ff;--muted:#a9bad0;--blue:#1698ff;--cyan:#5be3ff;--green:#32d583;--red:#ff667a;--gold:#ffca66;--shadow:0 18px 48px #02071166}
+*{scrollbar-color:#34516e #0b1725}body{min-height:100vh;background:radial-gradient(ellipse at 50% -20%,#12365e 0,transparent 58%),var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.5}button,input,select{font:inherit}button{transition:transform .16s ease,filter .16s ease,box-shadow .16s ease}button:hover{filter:brightness(1.13);transform:translateY(-1px)}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}.top{height:auto;min-height:76px;position:sticky;top:0;z-index:5;gap:14px;background:#081525ed;border-bottom:1px solid #ffffff14;backdrop-filter:blur(16px);padding:12px clamp(16px,4vw,48px);box-shadow:0 8px 26px #0003}.brand{font-size:clamp(20px,3vw,27px);letter-spacing:1.3px}.page{max-width:1320px;padding:clamp(16px,3vw,36px)}.card{background:linear-gradient(145deg,#102138f2,#0b1726f5);border:1px solid var(--line);border-radius:18px;padding:clamp(16px,2.4vw,26px);margin-bottom:18px;box-shadow:var(--shadow)}.card .card{background:#ffffff06;box-shadow:none}.card h1,.card h2,.card h3{letter-spacing:-.025em}.card h1{font-size:clamp(25px,4vw,38px);line-height:1.15}.card h2{font-size:clamp(19px,2.5vw,25px)}.actions{align-items:center;gap:10px}.btn{padding:11px 16px;border:1px solid #ffffff1c;border-radius:10px;background:linear-gradient(135deg,#168fff,#0963c5);color:white;font-weight:750;box-shadow:0 5px 16px #0578e933}.green{background:linear-gradient(135deg,#1fb77d,#087a58)}.red{background:linear-gradient(135deg,#e84f66,#a92143)}.gold{background:linear-gradient(135deg,#f3bd56,#be8120);color:#16110a}.gray{background:#1b2d42;color:#eaf3ff}.muted{color:var(--muted);opacity:1}.pill{border-color:#3a5774;background:#11243a;color:#cfe6ff}.match{border:1px solid var(--line);border-radius:14px;padding:18px;background:linear-gradient(145deg,#142740,#0d1b2b);box-shadow:0 10px 24px #02071155}.matchgrid{gap:14px}input,select{padding:12px 13px;background:#091625;color:var(--text);border:1px solid #36506b;border-radius:10px}input::placeholder{color:#8298b0}label{color:#d5e5f7;margin:12px 0 6px}.crest{border-color:#304761;box-shadow:0 8px 20px #0004}.score{border-radius:20px;box-shadow:0 15px 34px #0006}.controls{background:#0e1c2d;color:var(--text);border:1px solid var(--line);border-radius:16px;padding:18px}.scorebtn{border:1px solid #36516f;border-radius:12px;background:#162941;color:#f7fbff;box-shadow:inset 0 1px #ffffff12}.scorebtn:hover{border-color:var(--cyan);box-shadow:0 0 0 2px #5be3ff22}.four,.six{background:linear-gradient(135deg,#139bff,#0870d1);color:white}.five{background:linear-gradient(135deg,#f2bd54,#bd801f);color:#17120a}.secttitle{background:#15375a;border:1px solid #2b5885;font-size:16px;letter-spacing:.04em}.secttitle.red{background:#481d31;border-color:#87334f;color:#ffdce3}.sub button,.wk button{background:#132740;border:1px solid #34516e;color:#edf6ff}.wk button{background:#371a2a;border-color:#79354d}.scorecards{gap:16px}.sc{border:1px solid var(--line);background:linear-gradient(150deg,#102138,#0b1726);border-radius:16px}.sc table{border-radius:10px;overflow:hidden;background:#0d1a29;color:#eaf3ff}.sc th{background:#173655;color:#d9eeff}.sc td{border-color:#263e57}.sc tr:nth-child(even) td{background:#14263a}.sc .summary{background:#071421}.summary{border:1px solid #ffffff16;border-radius:12px;background:#071421}.modal{background:#020814c9;backdrop-filter:blur(7px)}.modalbox{background:#102036;border:1px solid #35516f;border-radius:18px;box-shadow:0 24px 80px #0009}.cloud-dock{position:fixed;right:16px;bottom:16px;z-index:8;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 32px);padding:8px 10px;border:1px solid #29415e;border-radius:14px;background:#081625ee;box-shadow:0 12px 36px #0007;backdrop-filter:blur(12px)}.cloud-dock span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#c2d5e9;font-size:12px}.cloud-dock button{padding:8px 11px;font-size:12px}.status-dot{display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:var(--muted)}.status-dot.online{background:var(--green);box-shadow:0 0 12px #32d58388}.status-dot.pending{background:var(--gold)}.auth-panel{max-width:560px;margin:6vh auto}.auth-panel .btn{min-width:130px}.notice{padding:12px 14px;border:1px solid #31547a;border-radius:10px;background:#0e2943;color:#d4eaff}.notice.error{border-color:#8a3c50;background:#351b29;color:#ffdbe2}.notice.success{border-color:#267a5c;background:#102e27;color:#d5ffed}.empty-state{text-align:center;padding:36px 16px;color:var(--muted)}.table-wrap{overflow:auto;border-radius:10px}@media(max-width:850px){.top{position:relative;align-items:flex-start;flex-direction:column}.scorecards{grid-template-columns:1fr}.grid2,.grid3{grid-template-columns:1fr}.page{padding-bottom:90px}.cloud-dock{right:10px;bottom:10px}.cloud-dock span{max-width:38vw}.classic{grid-template-columns:1fr 1fr}.score{border-radius:14px}.leftcrest,.rightcrest{border-radius:12px}}
+</style></head><body><div id="app"></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
+const K='VINI_CRICKBOARD_DATA';
+const freshDb=()=>({matches:[],teams:[],stats:{},series:[]});
+let db=JSON.parse(localStorage.getItem(K)||'null')||freshDb();
+db.matches=Array.isArray(db.matches)?db.matches:[];
+db.teams=Array.isArray(db.teams)?db.teams:[];
+db.stats=db.stats&&typeof db.stats==='object'?db.stats:{};
+db.series=Array.isArray(db.series)?db.series:[];
+const CLOUD_URL='https://ldawpfzjmnvdzeliikfk.supabase.co';
+const CLOUD_KEY='sb_publishable_jEScarRKi8jSoObowgTatQ_AFp9mEl0';
+const cloudClient=window.supabase?.createClient(CLOUD_URL,CLOUD_KEY);
+let cloudUser=null,cloudReady=false,cloudStatus='Sign in to sync privately',cloudSaveTimer=null,cloudRevision=0,cloudSavedRevision=0,cloudSaveInFlight=false;
+let cur=null,undoStack=[],redoStack=[],startingMatch=false;
+const $=id=>document.getElementById(id);
+function save(){
+ if(cur){const ix=db.matches.findIndex(m=>m.id===cur.id);if(ix>=0)db.matches[ix]=cur;else db.matches.push(cur)}
+ try{localStorage.setItem(K,JSON.stringify(db))}
+ catch(e){try{db.matches.forEach(m=>{if(m.status==='ended'){m.history=[];m.redoHistory=[]}});localStorage.setItem(K,JSON.stringify(db));alert('Storage was nearly full. Old undo history from ended matches was cleared to make room. Export or clear old matches if this continues.')}catch(e2){alert('Browser storage is full. The latest change may not be saved. Delete old matches or use this site in a browser with more available storage.')}}
+ scheduleCloudSave();
+}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6),esc=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x])),initial=t=>(t.name||'?').split(/\s+/).map(x=>x[0]).join('').slice(0,3).toUpperCase(),crest=t=>t.crest?`<img src="${esc(t.crest)}">`:initial(t);
+function refreshCloudDock(){
+ let dock=$('cloudDock');
+ if(!dock){dock=document.createElement('div');dock.id='cloudDock';dock.className='cloud-dock';document.body.appendChild(dock)}
+ const signedIn=!!cloudUser,dot=signedIn?'online':'';
+ dock.innerHTML=`<span><i class="status-dot ${dot}"></i>${esc(signedIn?cloudStatus:'Private cloud sync available')}</span><button class="btn ${signedIn?'gray':''}" onclick="accountPage()">${signedIn?'ACCOUNT':'SIGN IN'}</button>`;
+}
+function scheduleCloudSave(){
+ if(!cloudUser||!cloudReady)return;
+ cloudRevision++;cloudStatus='Saving…';refreshCloudDock();
+ clearTimeout(cloudSaveTimer);cloudSaveTimer=setTimeout(persistCloud,700);
+}
+async function persistCloud(){
+ if(!cloudUser||!cloudReady||cloudSaveInFlight||cloudSavedRevision===cloudRevision)return;
+ cloudSaveInFlight=true;const revision=cloudRevision;
+ try{
+  const {error}=await cloudClient.from('crickboard_data').upsert({user_id:cloudUser.id,data:db,updated_at:new Date().toISOString()},{onConflict:'user_id'});
+  if(error)throw error;
+  cloudSavedRevision=revision;cloudStatus='All changes synced';
+ }catch(error){cloudStatus='Sync error';console.error('Cloud sync failed:',error);alert(`Cloud sync failed: ${error.message||'Please check the Supabase table and access policies.'}`)}
+ finally{cloudSaveInFlight=false;refreshCloudDock();if(cloudSavedRevision<cloudRevision&&cloudStatus!=='Sync error')persistCloud()}
+}
+function normalizeDb(data){
+ return{matches:Array.isArray(data?.matches)?data.matches:[],teams:Array.isArray(data?.teams)?data.teams:[],stats:data?.stats&&typeof data.stats==='object'?data.stats:{},series:Array.isArray(data?.series)?data.series:[]};
+}
+async function loadAccountData(){
+ cloudReady=false;cloudStatus='Loading private data…';refreshCloudDock();
+ const {data,error}=await cloudClient.from('crickboard_data').select('data').eq('user_id',cloudUser.id).maybeSingle();
+ if(error)throw error;
+ if(data?.data){
+  db=normalizeDb(data.data);
+  localStorage.setItem(K,JSON.stringify(db));
+  cloudStatus='All changes synced';
+ }else{
+  const hasLocalData=db.matches.length||db.teams.length||db.series.length;
+  if(hasLocalData&&confirm('This account has no cloud data yet. Import the matches, teams, and series saved in this browser into this private account? Choose Cancel to start with an empty account.'))cloudStatus='Importing this browser’s data…';
+  else{db=freshDb();localStorage.setItem(K,JSON.stringify(db));cloudStatus='New private account'}
+ }
+ cloudReady=true;cloudSavedRevision=cloudRevision;refreshCloudDock();home();
+ if(!data?.data&&(db.matches.length||db.teams.length||db.series.length))scheduleCloudSave();
+}
+async function initializeApp(){
+ refreshCloudDock();
+ if(!cloudClient){cloudStatus='Cloud service unavailable';refreshCloudDock();home();return}
+ try{
+  const {data,error}=await cloudClient.auth.getSession();if(error)throw error;
+  cloudUser=data.session?.user||null;
+  if(cloudUser)await loadAccountData();else home();
+ }catch(error){cloudStatus='Cloud connection error';console.error('Unable to load account:',error);home()}
+ refreshCloudDock();
+}
+function accountPage(){
+ if(cloudUser){
+  app.innerHTML=`<div class=top><div class=brand>VINI CRICKBOARD</div><button class="btn gray" onclick=home()>HOME</button></div><div class=page><div class="card auth-panel"><h1>Your account</h1><p>${esc(cloudUser.email)}</p><p class=muted>Your matches, teams, series, and stats sync privately to this account.</p><p class=notice>${esc(cloudStatus)}</p><div class=actions style="margin-top:16px"><button class="btn red" onclick=signOut()>SIGN OUT</button><button class="btn gray" onclick=home()>BACK TO SCORING</button></div></div></div>`;return;
+ }
+ authPage();
+}
+function authPage(){
+ app.innerHTML=`<div class=top><div class=brand>VINI CRICKBOARD</div><button class="btn gray" onclick=home()>HOME</button></div><div class=page><div class="card auth-panel"><h1>Sign in to sync</h1><p class=muted>Your account keeps its match data private and available across your devices.</p><div id=authNotice class=hidden></div><label for=authEmail>Email</label><input id=authEmail type=email autocomplete=email placeholder="you@example.com"><label for=authPassword>Password</label><input id=authPassword type=password autocomplete=current-password minlength=8 placeholder="At least 8 characters"><div class=actions style="margin-top:18px"><button class="btn" onclick=signIn()>SIGN IN</button><button class="btn green" onclick=signUp()>CREATE ACCOUNT</button><button class="btn gray" onclick=resetPassword()>RESET PASSWORD</button></div></div></div>`;
+}
+function authNotice(message,type=''){
+ const box=$('authNotice');if(!box)return;box.className=`notice ${type}`;box.textContent=message;
+}
+function authCredentials(){
+ const email=$('authEmail')?.value.trim(),password=$('authPassword')?.value;
+ if(!email||!password){authNotice('Enter your email and password.','error');return null}
+ if(password.length<8){authNotice('Use a password with at least 8 characters.','error');return null}
+ return{email,password};
+}
+async function signIn(){
+ const credentials=authCredentials();if(!credentials)return;
+ const {data,error}=await cloudClient.auth.signInWithPassword(credentials);
+ if(error){authNotice(error.message,'error');return}
+ cloudUser=data.user;try{await loadAccountData()}catch(e){cloudStatus='Sync setup required';refreshCloudDock();authNotice(`Could not load cloud data: ${e.message}. Apply supabase-schema.sql in the Supabase SQL Editor first.`,'error')}
+}
+async function signUp(){
+ const credentials=authCredentials();if(!credentials)return;
+ const {data,error}=await cloudClient.auth.signUp(credentials);
+ if(error){authNotice(error.message,'error');return}
+ if(data.session){cloudUser=data.user;try{await loadAccountData()}catch(e){cloudStatus='Sync setup required';refreshCloudDock();authNotice(`Could not load cloud data: ${e.message}. Apply supabase-schema.sql in the Supabase SQL Editor first.`,'error')}}
+ else authNotice('Check your email to confirm your account, then come back here to sign in.','success');
+}
+async function resetPassword(){
+ const email=$('authEmail')?.value.trim();if(!email){authNotice('Enter your email address first.','error');return}
+ const {error}=await cloudClient.auth.resetPasswordForEmail(email,{redirectTo:location.href});
+ authNotice(error?error.message:'If an account exists for that email, a password-reset link is on its way.',error?'error':'success');
+}
+async function signOut(){
+ if(cloudSaveTimer)clearTimeout(cloudSaveTimer);
+ await persistCloud();
+ const {error}=await cloudClient.auth.signOut();if(error){alert(`Could not sign out: ${error.message}`);return}
+ cloudUser=null;cloudReady=false;cloudStatus='Sign in to sync privately';cur=null;db=freshDb();localStorage.setItem(K,JSON.stringify(db));refreshCloudDock();home();
+}
+function home(){
+ const ongoing=db.matches.filter(m=>m.status!=='ended'),ended=db.matches.filter(m=>m.status==='ended').reverse();
+ app.innerHTML=`<div class=top><div class=brand>VINI CRICKBOARD</div><div class=muted>CRICKET, COUNTED RIGHT.</div></div><main class=page>
+ <section class=card style="padding:clamp(24px,5vw,56px);background:radial-gradient(ellipse at 90% 0%,#1767a344,transparent 55%),linear-gradient(135deg,#102b47,#0b1726)">
+ <p class=pill>YOUR MATCHDAY, UPGRADED</p><h1 style="max-width:760px;font-size:clamp(34px,6vw,62px);margin:14px 0">Every over.<br>Every player. Every moment.</h1><p class=muted style="max-width:620px;font-size:17px">A complete cricket scoring desk for live matches, detailed scorecards, player rankings and series tracking.</p>
+ <div class=actions style="margin-top:24px"><button class="btn green" onclick=start()>＋ START A MATCH</button><button class="btn gray" onclick=teamsPage()>TEAMS & PLAYER STATS</button><button class="btn gold" onclick=overallRankPage()>PLAYER RANKINGS</button></div>
+ </section>
+ <section class=grid3 style="margin:18px 0 24px"><div class=card><span class=muted>IN PROGRESS</span><h2>${ongoing.length}</h2><span class=muted>matches ready to resume</span></div><div class=card><span class=muted>COMPLETED</span><h2>${ended.length}</h2><span class=muted>results in your archive</span></div><div class=card><span class=muted>TEAMS</span><h2>${db.teams.length}</h2><span class=muted>saved to your scorer</span></div></section>
+ <section class=card><div class=actions><div class=grow><h2 style="margin:0">Series centre</h2><p class=muted style="margin:4px 0 0">Follow every fixture and the overall contest.</p></div><button class="btn gray" onclick=seriesPage()>ALL SERIES</button><button class="btn" onclick=createSeriesPage()>＋ CREATE SERIES</button></div><div style="margin-top:18px">${seriesList()}</div></section>
+ <section class=card><h2>Live desk</h2><p class=muted>Pick up where you left off.</p>${list(ongoing)}</section>
+ <section class=card><h2>Recent results</h2><p class=muted>Your completed match archive.</p>${list(ended)}</section>
+ </main>`;
+}
 function list(a){return a.length?`<div class=matchgrid>${a.map(m=>`<div class=match><b>${esc(m.teams[0].name)} vs ${esc(m.teams[1].name)}</b><p><span class=pill>${m.status.toUpperCase()}</span> ${esc(fmt(m.format))}</p><p>${esc(m.result||'In progress')}</p><div class=actions><button class="btn" onclick="openM('${m.id}')">${m.status==='ended'?'VIEW SCOREBOARD':'RESUME'}</button>${m.status==='ended'?`<button class="btn gold" onclick="editResult('${m.id}')">EDIT RESULT</button>`:''}<button class="btn red" onclick="delM('${m.id}')">DELETE</button></div></div>`).join('')}</div>`:'<p class=muted>None.</p>'}
 function fmt(f){return f.type==='four'?'4-inning game':f.type==='50'?'50-over game':f.type==='20'?'20-over game':f.overs+' overs'}function delM(id){if(confirm('Delete this match?')){db.matches=db.matches.filter(m=>m.id!==id);save();home()}}function openM(id){cur=db.matches.find(m=>m.id===id);if(!cur)return;undoStack=Array.isArray(cur.history)?cur.history.slice():[];redoStack=Array.isArray(cur.redoHistory)?cur.redoHistory.slice():[];if(cur.status==='ended')return ended();cur.status='ongoing';save();const ci=cur.innings[cur.idx];if(cur.format.type==='four'&&cur.idx===1&&ci?.complete&&!cur.followOnDecisionMade){offerFollowOn();return}if(!ci||!ci.striker||!ci.non||!ci.bowler){pickOpeners();return}render()}
 let setup={};function start(){setup={teams:[team(),team()],format:{type:'20',overs:20},seriesId:'',players:11,toss:null,decision:null,board:'classic',info:''};setupStep(1)}function team(){return{name:'',crest:'',primary:'#075aa8',secondary:'#e9b500',players:[],reserves:[]}}
@@ -146,5 +272,5 @@ function overallStats(){const out={};db.matches.filter(m=>m.status==='ended').fo
 function overallRankPage(){const st=overallStats(),players=Object.keys(st);app.innerHTML=`<div class=top><div class=brand>VINI CRICKBOARD</div><button class="btn gray" onclick=home()>HOME</button></div><div class=page><div class=card><h1>Overall Player Rankings</h1><p class=muted>Combined statistics from all ended matches and teams. Players with the same name are combined.</p><label>Rank players by</label><select id=overallMetric onchange=renderOverallRank()><option value=runs>Most Runs</option><option value=wickets>Most Wickets</option><option value=average>Batting Average</option><option value=strikeRate>Strike Rate</option><option value=economy>Bowling Economy</option><option value=fours>Most Fours</option><option value=sixes>Most Sixes</option><option value=balls>Most Balls Faced</option><option value=ballsBowled>Most Balls Bowled</option></select><div id=overallTable></div></div></div>`;renderOverallRank()}
 function renderOverallRank(){const st=overallStats(),key=$('overallMetric')?.value||'runs',metric=x=>key==='average'?(x.outs?x.runs/x.outs:0):key==='strikeRate'?(x.balls?100*x.runs/x.balls:0):key==='economy'?(x.ballsBowled?6*x.bowlingRuns/x.ballsBowled:0):(x[key]||0),rows=Object.entries(st).sort((a,b)=>metric(b[1])-metric(a[1])||a[0].localeCompare(b[0]));$('overallTable').innerHTML=rows.length?`<table><tr><th>RANK</th><th>PLAYER</th><th>RUNS</th><th>BALLS</th><th>4s</th><th>6s</th><th>WICKETS</th><th>BOWLING RUNS</th><th>BOWLING OVERS</th><th>AVG</th><th>SR</th><th>ECON</th></tr>${rows.map(([p,x],i)=>`<tr><td><b>${i+1}</b></td><td><b>${esc(p)}</b></td><td>${x.runs}</td><td>${x.balls}</td><td>${x.fours}</td><td>${x.sixes}</td><td>${x.wickets}</td><td>${x.bowlingRuns}</td><td>${ov(x.ballsBowled)}</td><td>${x.outs?(x.runs/x.outs).toFixed(2):'—'}</td><td>${x.balls?(100*x.runs/x.balls).toFixed(2):'—'}</td><td>${x.ballsBowled?(6*x.bowlingRuns/x.ballsBowled).toFixed(2):'—'}</td></tr>`).join('')}</table>`:'<p class=muted>No player statistics yet. End a match to populate the leaderboard.</p>'}
 
-home();
+initializeApp();
 </script></body></html>
