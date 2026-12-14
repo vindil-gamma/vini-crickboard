@@ -12,6 +12,18 @@ The site uses Supabase email/password authentication and keeps one private data 
 4. Open the published site and create an account. If this browser already has saved matches, the app asks whether to import them into the new account.
 5. To share a completed match, sign in, choose **SHARE SCORECARD**, and send the copied link. Anyone with the link can see that match's result and scorecards without signing in. Use **REVOKE PUBLIC LINK** to disable access; deleting a match also revokes its link.
 
+### Optional Google sign-in
+
+Google sign-in requires OAuth credentials in both Google Cloud and Supabase:
+
+1. In Google Cloud Console, configure the OAuth consent screen and create an OAuth client ID with application type **Web application**.
+2. Add this authorized redirect URI to the Google OAuth client: `https://ldawpfzjmnvdzeliikfk.supabase.co/auth/v1/callback`
+3. In Supabase, open **Authentication → Sign In / Providers → Google**, enable the provider, and enter the Google client ID and client secret.
+4. In Supabase **Authentication → URL Configuration**, add `https://vindil-gamma.github.io/vini-crickboard/` to the allowed redirect URLs.
+5. Save the settings and use **Continue with Google** on the website's sign-in page.
+
+Keep the Google client secret in Supabase only; never put it in this repository.
+
 Supabase's built-in email service has strict sending limits. If signup confirmation emails hit the rate limit, either configure custom SMTP in the Supabase Auth settings, or disable **Confirm email** in **Authentication → Sign In / Providers → Email** for a personal deployment. Disabling confirmation skips email verification for new accounts. Wait for the active rate limit to reset before retrying signup.
 
 ## Match controls
