@@ -173,7 +173,10 @@ async function submitAuth(){
   }
  }catch(error){
   console.error('Authentication failed:',error);
-  const message=error.message||'Please try again.';
+  const rawMessage=error.message||'Please try again.';
+  const message=/rate limit|email rate limit/i.test(rawMessage)&&authMode==='signup'
+   ?'Supabase has temporarily rate-limited signup emails. To stop confirmation emails for this personal scorer, open Supabase → Authentication → Sign In / Providers → Email and turn off Confirm email; then wait for the current limit to reset before trying again. To keep verification emails, configure custom SMTP instead.'
+   :rawMessage;
   if(cloudUser&&!cloudReady){cloudStatus='Sync setup required';refreshCloudDock();authNotice(`Could not load cloud data: ${message}. Check that the Supabase setup SQL has been run.`,'error');cloudUser=null}
   else authNotice(message,'error');
  }finally{setAuthBusy(false)}

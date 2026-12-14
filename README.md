@@ -12,6 +12,8 @@ The site uses Supabase email/password authentication and keeps one private data 
 4. Open the published site and create an account. If this browser already has saved matches, the app asks whether to import them into the new account.
 5. To share a completed match, sign in, choose **SHARE SCORECARD**, and send the copied link. Anyone with the link can see that match's result and scorecards without signing in. Use **REVOKE PUBLIC LINK** to disable access; deleting a match also revokes its link.
 
+Supabase's built-in email service has strict sending limits. If signup confirmation emails hit the rate limit, either configure custom SMTP in the Supabase Auth settings, or disable **Confirm email** in **Authentication → Sign In / Providers → Email** for a personal deployment. Disabling confirmation skips email verification for new accounts. Wait for the active rate limit to reset before retrying signup.
+
 ## Match controls
 
 - Completed matches are **private by default**. Use **MAKE PUBLIC** for an individual scorecard and **COPY PUBLIC LINK** to share it. **MAKE PRIVATE** revokes its public link.
